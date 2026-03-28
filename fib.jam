@@ -70,7 +70,7 @@ BODY:
                     };
                 };
 
-                // stage 1: ensure k-1 exists or gets scheduled once
+                // stage 0: ensure k-1 exists or gets scheduled once
                 WHEN: TEST (== $stage 0)
                 {
                     WHEN: TEST (== $handled 0)
@@ -119,7 +119,7 @@ BODY:
                     };
                 };
 
-                // stage 2: ensure k-2 exists or gets scheduled once
+                // stage 1: ensure k-2 exists or gets scheduled once
                 WHEN: TEST (== $stage 1)
                 {
                     WHEN: TEST (== $handled 0)
@@ -168,7 +168,7 @@ BODY:
                     };
                 };
 
-                // stage 3: combine results
+                // stage 2: combine results
                 WHEN: TEST (== $stage 2)
                 {
                     WHEN: TEST (== $handled 0)
