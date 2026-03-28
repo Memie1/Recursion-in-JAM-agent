@@ -1,0 +1,235 @@
+GOALS:
+    ACHIEVE solve_fib;
+
+FACTS:
+    FACT fib 0 0;
+    FACT fib 1 1;
+    FACT target 6;
+    FACT pending 6 0;
+
+PLAN: {
+NAME: "Solve Fibonacci with deduplicated pending jobs"
+
+GOAL:
+    ACHIEVE solve_fib;
+
+BODY:
+
+    RETRIEVE target $target;
+    ASSIGN $done 0;
+
+    EXECUTE println "Starting solver for target = " $target;
+
+    WHILE: TEST (== $done 0)
+    {
+        EXECUTE println "---- New loop iteration ----";
+
+        // stop when target is known
+        WHEN: TEST (FACT fib $target $answer)
+        {
+            EXECUTE println "Target already known: F(" $target ") = " $answer;
+            ASSIGN $done 1;
+        };
+
+        WHEN: TEST (== $done 0)
+        {
+            RETRIEVE pending $k $stage;
+            ASSIGN $handled 0;
+
+            EXECUTE println "Handling pending(" $k "," $stage ")";
+
+            // if fib(k) already exists, remove this pending job
+            WHEN: TEST (FACT fib $k $knownVal)
+            {
+                EXECUTE println "fib(" $k ") already known = " $knownVal;
+                EXECUTE println "Retracting pending(" $k "," $stage ")";
+                RETRACT pending $k $stage;
+                ASSIGN $handled 1;
+            };
+
+            WHEN: TEST (== $handled 0)
+            {
+                // invalid negative values
+                WHEN: TEST (< $k 0)
+                {
+                    EXECUTE println "Invalid negative k detected: " $k;
+                    EXECUTE println "Retracting pending(" $k "," $stage ")";
+                    RETRACT pending $k $stage;
+                    ASSIGN $handled 1;
+                };
+
+                // base cases already exist as fib facts
+                WHEN: TEST (<= $k 1)
+                {
+                    WHEN: TEST (== $handled 0)
+                    {
+                        EXECUTE println "Base case k = " $k " already covered";
+                        EXECUTE println "Retracting pending(" $k "," $stage ")";
+                        RETRACT pending $k $stage;
+                        ASSIGN $handled 1;
+                    };
+                };
+
+                // stage 0: ensure k-1 exists or gets scheduled once
+                WHEN: TEST (== $stage 0)
+                {
+                    WHEN: TEST (== $handled 0)
+                    {
+                        ASSIGN $k1 (- $k 1);
+                        ASSIGN $needChild 1;
+
+                        EXECUTE println "Stage 0 for k = " $k;
+                        EXECUTE println "Checking child k1 = " $k1;
+
+                        WHEN: TEST (FACT fib $k1 $childVal)
+                        {
+                            EXECUTE println "fib(" $k1 ") already exists = " $childVal;
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k1 0)
+                        {
+                            EXECUTE println "pending(" $k1 ",0) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k1 1)
+                        {
+                            EXECUTE println "pending(" $k1 ",1) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k1 2)
+                        {
+                            EXECUTE println "pending(" $k1 ",2) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        EXECUTE println "Advancing parent to pending(" $k ",1)";
+                        ASSERT pending $k 1;
+                        RETRACT pending $k 0;
+
+                        WHEN: TEST (== $needChild 1)
+                        {
+                            EXECUTE println "Adding child pending(" $k1 ",0)";
+                            ASSERT pending $k1 0;
+                        };
+
+                        ASSIGN $handled 1;
+                    };
+                };
+
+                // stage 1: ensure k-2 exists or gets scheduled once
+                WHEN: TEST (== $stage 1)
+                {
+                    WHEN: TEST (== $handled 0)
+                    {
+                        ASSIGN $k2 (- $k 2);
+                        ASSIGN $needChild 1;
+
+                        EXECUTE println "Stage 1 for k = " $k;
+                        EXECUTE println "Checking child k2 = " $k2;
+
+                        WHEN: TEST (FACT fib $k2 $childVal2)
+                        {
+                            EXECUTE println "fib(" $k2 ") already exists = " $childVal2;
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k2 0)
+                        {
+                            EXECUTE println "pending(" $k2 ",0) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k2 1)
+                        {
+                            EXECUTE println "pending(" $k2 ",1) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        WHEN: TEST (FACT pending $k2 2)
+                        {
+                            EXECUTE println "pending(" $k2 ",2) already exists";
+                            ASSIGN $needChild 0;
+                        };
+
+                        EXECUTE println "Advancing parent to pending(" $k ",2)";
+                        ASSERT pending $k 2;
+                        RETRACT pending $k 1;
+
+                        WHEN: TEST (== $needChild 1)
+                        {
+                            EXECUTE println "Adding child pending(" $k2 ",0)";
+                            ASSERT pending $k2 0;
+                        };
+
+                        ASSIGN $handled 1;
+                    };
+                };
+
+                // stage 2: combine results
+                WHEN: TEST (== $stage 2)
+                {
+                    WHEN: TEST (== $handled 0)
+                    {
+                        ASSIGN $k1 (- $k 1);
+                        ASSIGN $k2 (- $k 2);
+
+                        EXECUTE println "Stage 2 for k = " $k;
+                        EXECUTE println "Retrieving fib(" $k1 ") and fib(" $k2 ")";
+
+                        ASSIGN $leftFound 0;
+                        ASSIGN $rightFound 0;
+                        ASSIGN $leftResult 0;
+                        ASSIGN $rightResult 0;
+
+                        RETRIEVEALL $fibfacts fib $idx $val;
+
+                        WHILE: TEST (== $leftFound 0)
+                        {
+                            NEXTFACT $fibfacts fib $idx $val;
+
+                            WHEN: TEST (== $idx $k1)
+                            {
+                                ASSIGN $leftResult $val;
+                                ASSIGN $leftFound 1;
+                            };
+                        };
+
+                        RETRIEVEALL $fibfacts2 fib $idx2 $val2;
+
+                        WHILE: TEST (== $rightFound 0)
+                        {
+                            NEXTFACT $fibfacts2 fib $idx2 $val2;
+
+                            WHEN: TEST (== $idx2 $k2)
+                            {
+                                ASSIGN $rightResult $val2;
+                                ASSIGN $rightFound 1;
+                            };
+                        };
+
+                        EXECUTE println "Retrieved fib(" $k1 ") = " $leftResult;
+                        EXECUTE println "Retrieved fib(" $k2 ") = " $rightResult;
+
+                        ASSIGN $sum (+ $leftResult $rightResult);
+
+                        EXECUTE println "Computed fib(" $k ") = " $sum;
+
+                        ASSERT fib $k $sum;
+                        RETRACT pending $k 2;
+
+                        ASSIGN $handled 1;
+                    };
+                };
+                };
+            };
+        };
+    };
+
+    RETRIEVE fib $target $result;
+    EXECUTE println "FINAL RESULT: F(" $target ") = " $result;
+
+    SUCCEED;
+}

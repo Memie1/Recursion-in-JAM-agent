@@ -1,0 +1,47 @@
+GOALS:
+    ACHIEVE test_stage2;
+
+FACTS:
+    FACT fib 0 0;
+    FACT fib 1 1;
+    FACT fib 2 1;
+    FACT pending 3 2;
+
+PLAN: {
+NAME: "Test stage 2 combine"
+
+GOAL:
+    ACHIEVE test_stage2;
+
+BODY:
+
+    RETRIEVE pending $k $stage;
+    EXECUTE println "Handling pending(" $k "," $stage ")";
+
+    ASSIGN $k1 (- $k 1);
+    ASSIGN $k2 (- $k 2);
+
+    EXECUTE println "Looking for fib(" $k1 ") and fib(" $k2 ")";
+
+    WHEN: TEST (FACT fib $k1 $leftVal)
+    {
+        EXECUTE println "Found fib(" $k1 ") = " $leftVal;
+
+        WHEN: TEST (FACT fib $k2 $rightVal)
+        {
+            EXECUTE println "Found fib(" $k2 ") = " $rightVal;
+
+            ASSIGN $sum (+ $leftVal $rightVal);
+
+            EXECUTE println "Computed fib(" $k ") = " $sum;
+
+            ASSERT fib $k $sum;
+            RETRACT pending $k $stage;
+
+            SUCCEED;
+        };
+    };
+
+    EXECUTE println "Stage 2 did not complete";
+    FAIL;
+}

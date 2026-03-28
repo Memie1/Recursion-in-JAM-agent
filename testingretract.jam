@@ -1,0 +1,18 @@
+GOALS:
+    ACHIEVE test_pending;
+
+FACTS:
+    FACT pending 6;
+
+PLAN: {
+NAME: "Test retract"
+
+GOAL:
+    ACHIEVE test_pending;
+
+BODY:
+    RETRIEVE pending $k;
+    EXECUTE println "Pending before retract: " $k;
+    RETRACT pending $k;
+    SUCCEED;
+}

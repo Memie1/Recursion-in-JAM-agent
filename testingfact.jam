@@ -1,0 +1,27 @@
+GOALS:
+    ACHIEVE test_fact_check;
+
+FACTS:
+    FACT fib 0 0;
+    FACT fib 1 1;
+
+PLAN: {
+NAME: "Test fact existence"
+
+GOAL:
+    ACHIEVE test_fact_check;
+
+BODY:
+
+    WHEN: TEST (FACT fib 0 $v0)
+    {
+        EXECUTE println "Found fib 0 with value: " $v0;
+    };
+
+    WHEN: TEST (FACT fib 1 $v1)
+    {
+        EXECUTE println "Found fib 1 with value: " $v1;
+    };
+
+    SUCCEED;
+}

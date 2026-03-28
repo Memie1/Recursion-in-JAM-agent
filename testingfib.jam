@@ -1,0 +1,22 @@
+GOALS:
+    ACHIEVE test_facts;
+
+FACTS:
+    FACT fib 0 0;
+    FACT fib 1 1;
+
+PLAN: {
+NAME: "Test fact retrieval"
+
+GOAL:
+    ACHIEVE test_facts;
+
+BODY:
+    RETRIEVE fib 0 $v0;
+    RETRIEVE fib 1 $v1;
+
+    EXECUTE println "F(0) = " $v0;
+    EXECUTE println "F(1) = " $v1;
+
+    SUCCEED;
+}
